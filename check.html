@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+    Kracmer Swap — https://naseherna.cz
+    Copyright (c) 2026 Vladimír Kráčmer
+    Free to use while it stays free for the people who play it, and while the
+    name and the link above stay visible in the running game. Paid use needs
+    an agreement. Full terms: the LICENSE file that came with this code.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Check – Kracmer Swap</title>
+<meta name="description" content="Check whether a word counts in Kracmer Swap, see what it means, and keep your own list of extra allowed and banned words.">
+<meta name="theme-color" content="#323533">
+<link rel="stylesheet" href="check.css">
+</head>
+<body>
+
+<div id="stranka">
+
+    <div id="horni-lista">
+        <span id="nazev-stranky">Word Check</span>
+        <a href="index.html" class="chip" id="chip-hra" title="Back to the game">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>
+            <span>Play</span>
+        </a>
+    </div>
+
+    <div class="karta" id="karta-overeni">
+        <div id="destickova-plocha" class="destickova-plocha prazdna" aria-label="The word you typed"></div>
+
+        <div class="radek-akce">
+            <button type="button" class="tlacitko ctverec" id="btn-smazat-vse" title="Clear the whole word" aria-label="Clear the whole word">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+            </button>
+            <button type="button" class="tlacitko ctverec" id="btn-zpet" title="Delete the last letter" aria-label="Delete the last letter">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12zM12 9.5l5 5M17 9.5l-5 5"/></svg>
+            </button>
+            <button type="button" class="tlacitko" id="btn-mikrofon">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Speak</span>
+            </button>
+            <button type="button" class="tlacitko hlavni" id="btn-overit">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Check the word</span>
+            </button>
+        </div>
+
+        <div class="klavesnice" id="klavesnice" aria-label="Keyboard"></div>
+
+        <div id="vysledek" hidden>
+            <div class="vysledek-hlavicka" id="vysledek-hlavicka"></div>
+            <p class="definice-text" id="definice-text"></p>
+            <div class="vysledek-akce">
+                <button type="button" class="tlacitko maly" id="btn-precti" hidden>
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Read it out</span>
+                </button>
+            </div>
+            <div class="vysledek-akce" id="radek-vyhledat" hidden>
+                <a class="tlacitko maly" id="odkaz-wiktionary" target="_blank" rel="noopener noreferrer">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M3 5c3-1.3 6-1.3 9 .5v14c-3-1.8-6-1.8-9-.5z"/><path d="M21 5c-3-1.3-6-1.3-9 .5v14c3-1.8 6-1.8 9-.5z"/></svg><span>Wiktionary</span>
+                </a>
+            </div>
+            <div class="osobni-akce" id="osobni-akce" hidden>
+                <button type="button" class="tlacitko-volba povolit" id="btn-povolit">Allow it, just for me</button>
+                <button type="button" class="tlacitko-volba zakazat" id="btn-zakazat">Ban it, just for me</button>
+            </div>
+            <div class="osobni-akce" id="vysvetleni-akce" hidden>
+                <button type="button" class="tlacitko-volba" id="btn-vysvetleni">Add explanation</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="karta" id="karta-osobni">
+        <h2>My own word list</h2>
+        <p class="popisek">Kept on this device only. Your decision always beats the dictionary.</p>
+        <div class="export-import">
+            <button type="button" class="tlacitko maly" id="btn-export">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Save to a file</span>
+            </button>
+            <button type="button" class="tlacitko maly" id="btn-import">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg><span>Load from a file</span>
+            </button>
+            <input type="file" id="vstup-import" accept="application/json" hidden>
+        </div>
+        <input type="text" id="hledat-osobni" placeholder="Search your list…" autocomplete="off">
+        <h3>Extra allowed words</h3>
+        <ul class="osobni-seznam" id="seznam-povolena"></ul>
+        <h3>Banned words</h3>
+        <ul class="osobni-seznam" id="seznam-zakazana"></ul>
+    </div>
+
+    <div id="spodek">
+        <div id="tlacitka">
+            <button class="tlacitko" id="btn-napoveda">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Help</span>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<div id="napoveda-overlay" class="overlay">
+    <div class="okno">
+        <h2>Help</h2>
+        <ul class="napoveda-body">
+            <li><b>What this is for:</b> type a word and find out whether it counts in the game, meaning whether it is in the dictionary. For a word that counts, you also see what it means.</li>
+            <li><b>Typing a word:</b> tap the letters, or use a real keyboard on a computer. The <b>Speak</b> button lets you say it out loud (works in Chrome and Edge).</li>
+            <li><b>A word has 3 to 6 letters</b>, the same as in the game.</li>
+            <li><b>Deleting:</b> the bin clears the whole word, the arrow deletes the last letter.</li>
+            <li><b>Your own list:</b> do you disagree with the answer? <b>Allow</b> the word or <b>ban</b> it, just for yourself. Next time your decision is used instead. For an allowed word you can write <b>your own explanation</b>. The list is kept on this device only and the game uses the very same one. To move it elsewhere, save it to a file.</li>
+        </ul>
+        <p class="popisek">Kracmer Swap is a free game by Vladimír Kráčmer.
+            More games at <a href="https://naseherna.cz" target="_blank" rel="noopener">naseherna.cz</a>.</p>
+        <p class="popisek verze" id="verze"></p>
+        <button class="tlacitko plne ok" data-zavrit>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>OK</span>
+        </button>
+    </div>
+</div>
+
+<script src="dictionary/words.js"></script>
+<script src="texts.js"></script>
+<script src="personal-dictionary.js"></script>
+<script src="check.js"></script>
+</body>
+</html>

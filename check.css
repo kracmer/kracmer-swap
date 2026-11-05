@@ -1,0 +1,168 @@
+/* Kracmer Swap — https://naseherna.cz
+   Copyright (c) 2026 Vladimír Kráčmer
+   Free to use while it stays free for the people who play it, and while the
+   name and the link above stay visible in the running game. Paid use needs an
+   agreement. Full terms: the LICENSE file that came with this code. */
+
+/* --- OVĚŘENÍ SLOVA - vzhled (stejná lišta, tlačítka a okna jako ve hrách) --- */
+* { box-sizing: border-box; }
+html, body { overscroll-behavior: none; background: #323533; }
+body {
+    font-family: Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; margin: 0; color: #222;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Nástroj má seznam slov, který může být dlouhý, a proto (na rozdíl od her)
+   smí stránka rolovat. Obsah je na středu, nejvýš 520 px široký. */
+#stranka { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: 0 auto; max-width: 520px; min-height: 100%; }
+
+/* ===== horní lišta ===== */
+#horni-lista { display: flex; flex-direction: row; align-items: center; gap: 6px; min-width: 0; }
+.chip {
+    display: flex; align-items: center; gap: 6px; background: #f5f5f5; border: 1px solid #b5b5b5;
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: bold; color: #333;
+    text-decoration: none; cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+.ico { width: 16px; height: 16px; stroke: #3a72a8; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+#horni-lista > .chip { flex-shrink: 0; }
+#horni-lista > .dest-domu { flex-shrink: 1; min-width: 0; }
+#chip-podpora { margin-left: auto; }
+.chip-podpora .srdce { stroke: #C00D1E; fill: #f6c6cb; }
+#loginBtn { padding: 6px 8px; min-width: 0; max-width: 40vw; }
+#loginBtn .text-prihlaseni { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#loginBtn.prihlasen .text-prihlaseni { display: block; }
+
+/* ===== karty ===== */
+.karta { background: #fff; border-radius: 8px; padding: 12px; }
+.karta h2 { margin: 0 0 4px; font-size: 16px; }
+.karta h3 { margin: 14px 0 6px; font-size: 12.5px; color: #64748b; }
+.popisek { font-size: 13.5px; line-height: 1.55; color: #333; margin: 0 0 10px; }
+.popisek.verze { font-size: 11px; color: #999; margin-top: 8px; }
+
+/* ===== tlačítka ===== */
+.tlacitko {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 12px; font-size: 14px; font-weight: bold; border-radius: 8px;
+    border: 1px solid #b5b5b5; background: #f5f5f5; color: #333; cursor: pointer; font-family: inherit;
+}
+.tlacitko:active { background: #e6e6e6; }
+.tlacitko:disabled { opacity: .45; cursor: default; }
+.tlacitko.hlavni { background: #e3f6ee; border-color: #2f8266; color: #0e3a2c; }
+.tlacitko.hlavni .ico { stroke: #1c5a46; }
+.tlacitko.maly { padding: 7px 12px; font-size: 13px; gap: 6px; }
+.tlacitko.ctverec { width: 48px; padding: 10px 0; flex: 0 0 auto; }
+.tlacitko.aktivni-mikrofon { background: #C00D1E; border-color: #8e0a16; color: #fff; }
+.tlacitko.aktivni-mikrofon .ico { stroke: #fff; }
+.tlacitko.plne { width: 100%; margin-top: 12px; }
+#tlacitka { display: flex; gap: 6px; }
+#tlacitka .tlacitko { flex: 1 1 0; flex-direction: column; gap: 4px; padding: 11px 2px; font-size: 13.5px; }
+#tlacitka .tlacitko .ico { width: 21px; height: 21px; }
+
+/* ===== zadávané slovo: destičky podle schváleného vzoru (Roboto Black, 0,8 P) ===== */
+.destickova-plocha {
+    --p: 48px;
+    display: flex; justify-content: center; align-items: center; flex-wrap: nowrap;
+    gap: calc(var(--p) * .08); min-height: calc(var(--p) * 1.15); margin-bottom: 10px;
+    background: #dceafa; border-radius: 8px; padding: 6px;
+}
+.destickova-plocha.prazdna::before {
+    content: "Zadej slovo (2–6 písmen)"; color: #5b6f93; font-size: 13.5px; font-weight: bold;
+}
+.desticka {
+    width: var(--p); height: var(--p); flex: 0 0 auto;
+    background: #fff; border-radius: 16%; box-shadow: calc(var(--p) * .04) calc(var(--p) * .08) 0 rgba(0,0,0,.28);
+    display: flex; align-items: center; justify-content: center; padding-top: calc(var(--p) * .18);
+    font-family: Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; font-weight: 900; font-size: calc(var(--p) * .8); line-height: 1;
+    color: #1a1a1a; user-select: none; -webkit-user-select: none;
+}
+/* CH je jedno písmeno - stlačí se do šířky, výška zůstává */
+.desticka .ch { display: block; white-space: nowrap; transform: scaleX(.8); }
+
+.radek-akce { display: flex; gap: 6px; margin-bottom: 10px; }
+.radek-akce .tlacitko:not(.ctverec) { flex: 1 1 0; min-width: 0; }
+#btn-mikrofon { flex: 0 1 auto; }
+#btn-overit { flex: 1 1 auto; }
+
+/* ===== klávesnice: 11 sloupců, stejné rozložení jako ve hrách Tvoje slovo ===== */
+.klavesnice { --p: 30px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 0 auto 4px; width: 100%; }
+.klavesa {
+    aspect-ratio: 1 / 1; min-width: 0;
+    background: #fff; border: 1px solid #b5b5b5; border-radius: 16%;
+    box-shadow: 0 calc(var(--p) * .08) 0 rgba(0,0,0,.22);
+    display: flex; align-items: center; justify-content: center; padding-top: calc(var(--p) * .12);
+    font-family: Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; font-weight: 900; font-size: calc(var(--p) * .62); line-height: 1;
+    color: #1a1a1a; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.klavesa:active { background: #bfdbfe; }
+.klavesa.prazdna { visibility: hidden; }
+.klavesa .ch { display: block; white-space: nowrap; transform: scaleX(.8); }
+
+/* ===== výsledek ===== */
+#vysledek { margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+#vysledek[hidden], .osobni-akce[hidden], #btn-precti[hidden] { display: none; }
+.vysledek-hlavicka { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: bold; margin-bottom: 8px; }
+.vysledek-hlavicka .ico { width: 24px; height: 24px; stroke-width: 3; }
+.vysledek-hlavicka.ano .ico { stroke: #16a34a; }
+.vysledek-hlavicka.ne .ico { stroke: #dc2626; }
+.vysledek-hlavicka.pozor .ico { stroke: #d97706; }
+.definice-text { font-size: 15px; line-height: 1.55; color: #334155; margin: 0 0 10px; }
+.zdroj-odznak { font-size: 12px; color: #64748b; margin: -4px 0 10px; }
+.vysledek-akce { display: flex; gap: 6px; margin-bottom: 8px; }
+.osobni-akce { display: flex; gap: 6px; margin-top: 8px; }
+
+/* volby: nevybrané zamlžené, vybrané plné s černým rámečkem (jednotný styl webu) */
+.tlacitko-volba {
+    flex: 1; padding: 10px 6px; font-size: 13px; font-weight: bold; border-radius: 8px;
+    border: 1px solid #999; background: #f5f5f5; color: #333; cursor: pointer; font-family: inherit;
+    min-width: 0; opacity: .55;
+}
+.tlacitko-volba.povolit { background: #e3f6ee; }
+.tlacitko-volba.zakazat { background: #fde2e4; }
+.tlacitko-volba.aktivni { opacity: 1; border: 2px solid #1a1a1a; }
+
+/* ===== osobní slovník ===== */
+.export-import { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.export-import .tlacitko { flex: 1 1 auto; }
+#hledat-osobni {
+    width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 14px; font-family: inherit;
+}
+.osobni-seznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.osobni-seznam li {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 6px 10px; font-size: 14px; font-weight: bold; letter-spacing: .02em;
+}
+.osobni-seznam li button { background: none; border: none; cursor: pointer; padding: 2px 4px; display: flex; }
+.osobni-seznam li button .ico { stroke: #94a3b8; width: 16px; height: 16px; }
+.osobni-seznam li button:hover .ico { stroke: #dc2626; }
+.osobni-seznam li.prazdno { background: none; border: none; color: #94a3b8; font-weight: normal; font-style: italic; font-size: 13px; padding: 2px 0; }
+
+#spodek { padding-bottom: 4px; }
+
+/* ===== okna ===== */
+.overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 10;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.overlay.otevrene { display: flex; }
+.okno {
+    background: #fff; border-radius: 10px; padding: 18px 20px; max-width: 430px; width: 100%;
+    box-shadow: 0 4px 20px rgba(0,0,0,.3); max-height: calc(100% - 8px); overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.okno h2 { margin: 0 0 10px; font-size: 17px; }
+.napoveda-body { margin: 0 0 10px; padding-left: 20px; }
+.napoveda-body li { margin: 0 0 7px; font-size: 14px; line-height: 1.5; }
+.okno .tlacitko.plne.ok { width: auto; min-width: 130px; margin: 14px auto 0; padding: 9px 26px; }
+
+/* Název stránky v horní liště. Na webu ho styluje spolecne/desticka-domu.css,
+   samostatná verze ten soubor nemá, takže je pravidlo tady. */
+#nazev-stranky {
+    display: flex; align-items: center; min-width: 0; flex: 0 1 auto;
+    padding: 6px 9px; background: #dceafa; color: #1b2a52;
+    border: 1px solid #b5b5b5; border-radius: 6px;
+    font-size: 13px; font-weight: bold; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+#chip-hra { margin-left: auto; }

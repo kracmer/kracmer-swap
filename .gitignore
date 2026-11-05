@@ -1,0 +1,9 @@
+# OS a editory
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# pracovní podklady ke slovníku, na GitHub nepatří
+slovnik/

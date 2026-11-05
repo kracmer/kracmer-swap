@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!--
+    Kracmer Swap — https://naseherna.cz
+    Copyright (c) 2026 Vladimír Kráčmer
+    Free to use while it stays free for the people who play it, and while the
+    name and the link above stay visible in the running game. Paid use needs
+    an agreement. Full terms: the LICENSE file that came with this code.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kracmer Swap – rules and how to play</title>
+<meta name="description" content="Rules of Kracmer Swap: build and rework the shared words on the table and get rid of every tile before your opponents. The first turn, swapping and adding letters, the rule of three, discarding, how well the computer plays, and your own word list.">
+<meta name="theme-color" content="#323533">
+<link rel="stylesheet" href="style.css">
+<style>
+    html, body { overflow: visible; height: auto; min-height: 0; overscroll-behavior: auto; background: #fff; -webkit-user-select: text; user-select: text; }
+    .pravidla { max-width: 760px; margin: 0 auto; padding: 12px 16px 40px; line-height: 1.6; font-size: 16px; color: #222; }
+    .pravidla-lista { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pravidla h1 { font-size: 28px; margin: 12px 0 4px; }
+    .pravidla .podtitul { color: #555; margin: 0 0 18px; }
+    .pravidla h2 { font-size: 20px; margin: 28px 0 8px; padding-top: 10px; border-top: 1px solid #e3e3e3; }
+    .pravidla h3 { font-size: 16px; margin: 16px 0 4px; }
+    .pravidla p, .pravidla li { margin: 0 0 10px; }
+    .pravidla ul, .pravidla ol { padding-left: 22px; margin: 0 0 12px; }
+    .pravidla table { border-collapse: collapse; margin: 8px 0 14px; font-size: 15px; }
+    .pravidla th, .pravidla td { border: 1px solid #ccc; padding: 5px 12px; text-align: center; }
+    .pravidla th { background: #f2f2f2; }
+    .pravidla td.pismeno { font-weight: bold; }
+    .pravidla .kratce { background: #fdf6d8; border: 1px solid #e8dca0; border-radius: 8px; padding: 10px 14px; margin: 0 0 18px; }
+    .pravidla .kratce p { margin: 0; }
+    .pravidla .spustit { display: flex; justify-content: center; margin: 30px 0 0; }
+    .pravidla .spustit .tlacitko { text-decoration: none; padding: 12px 26px; font-size: 16px; background: #8fd9bb; border-color: #5fb997; color: #1a1a1a; }
+    .pravidla kbd { border: 1px solid #aaa; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; background: #f7f7f7; }
+</style>
+</head>
+<body>
+<main class="pravidla">
+
+    <div class="pravidla-lista">
+        <a href="index.html" class="tlacitko" style="text-decoration:none">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><span>Play</span>
+        </a>
+        <a href="check.html" class="chip">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 5c3-1.3 6-1.3 9 .5v14c-3-1.8-6-1.8-9-.5z"/><path d="M21 5c-3-1.3-6-1.3-9 .5v14c3-1.8 6-1.8 9-.5z"/></svg>
+            <span>Word Check</span>
+        </a>
+    </div>
+
+    <h1>Kracmer Swap</h1>
+    <p class="podtitul">A word game with letter tiles · rules and how to play · 1 player against 1 to 3 computers · 15 to 30 minutes</p>
+
+    <div class="kratce">
+        <p><b>In short:</b> every player holds eight tiles and has a pile of more. The words on the table are shared: anyone may rework them by swapping, adding or taking out a letter, as long as the result is a word again. The first player to get rid of every tile wins.</p>
+    </div>
+
+    <h2>What the game is about</h2>
+    <p>Kracmer Swap is a word game that feels more like quick trading than solving a puzzle. You do not build one word from beginning to end. You look at what is already on the table and work out where your letters could go: <b>MATE</b> becomes <b>MATES</b>, <b>ROCK</b> becomes <b>ROCKY</b>, <b>CARD</b> becomes <b>CORD</b>. The more letters you get rid of that way, the better.</p>
+    <p>You play against one to three computer opponents. You are always <b>You</b>, and the others are Green, Yellow and Blue. Words are not played for points but to empty your hand as fast as possible.</p>
+
+    <h2>The tiles</h2>
+    <p>The set has 176 tiles, each with one letter of the English alphabet. How many there are of each letter is not copied from anywhere: it was worked out from the game's own dictionary of 7 810 words, and then checked against the letter counts in English Scrabble, which decades of play have proved. The middle of the two is what the game uses.</p>
+    <table>
+        <tr><th>Letter</th><th>Tiles</th><th>Letter</th><th>Tiles</th><th>Letter</th><th>Tiles</th></tr>
+        <tr><td class="pismeno">E</td><td>21</td><td class="pismeno">M</td><td>4</td><td class="pismeno">W</td><td>3</td></tr>
+        <tr><td class="pismeno">A</td><td>15</td><td class="pismeno">H</td><td>4</td><td class="pismeno">Y</td><td>3</td></tr>
+        <tr><td class="pismeno">I</td><td>13</td><td class="pismeno">B</td><td>4</td><td class="pismeno">K</td><td>2</td></tr>
+        <tr><td class="pismeno">O</td><td>13</td><td class="pismeno">C</td><td>5</td><td class="pismeno">V</td><td>2</td></tr>
+        <tr><td class="pismeno">R</td><td>12</td><td class="pismeno">G</td><td>5</td><td class="pismeno">J</td><td>1</td></tr>
+        <tr><td class="pismeno">T</td><td>11</td><td class="pismeno">P</td><td>5</td><td class="pismeno">Q</td><td>1</td></tr>
+        <tr><td class="pismeno">D</td><td>10</td><td class="pismeno">U</td><td>7</td><td class="pismeno">X</td><td>1</td></tr>
+        <tr><td class="pismeno">L</td><td>10</td><td class="pismeno">F</td><td>3</td><td class="pismeno">Z</td><td>1</td></tr>
+        <tr><td class="pismeno">N</td><td>10</td><td class="pismeno">S</td><td>10</td><td></td><td></td></tr>
+    </table>
+    <p>One letter was decided by hand rather than by the numbers: <b>S</b>. The dictionary says there should be 14, and there are 10. With plenty of S tiles every turn would simply be “add an S and make it plural”, and the game would lose its bite — the same reason Scrabble keeps S scarce.</p>
+
+    <h2>How a game goes</h2>
+    <h3>The first turn: a word of your own</h3>
+    <p>On your first turn you build a word of 3 to 6 letters out of your hand. Tap the letters and they line up in your row on the table. Confirm the word with <b>Place</b>. If the word is not in the dictionary, the game says so and lets you fix it. If nothing can be built from what you were dealt, you can swap your whole hand for a new set — but that ends your turn.</p>
+    <h3>Later turns: reworking the words</h3>
+    <p>On every later turn you rework the words on the table, yours and your opponents' alike. Drag a letter from your hand onto a <b>+</b> between two letters (it is inserted) or straight onto a letter in the word (it is swapped). A letter already in a word can be dragged to another <b>+</b> in the same word, into a different word, or out into the grey area beside the word. You may rework several words and several letters in one turn. The word you are working on turns green (valid) or red (not a word yet). Every reworked word has to be valid by the time you confirm.</p>
+    <h3>The rule of three</h3>
+    <p>At least three of the letters that were already in the word when your turn began have to stay in it. So a 3-letter word can only be made longer, a 4-letter word lets you change one letter, a 5-letter word two and a 6-letter word three. Adding new letters, up to six, is always allowed. Words have 3 to 6 letters.</p>
+
+    <h3>When you cannot place anything</h3>
+    <p>Words on the table tend to grow, and nothing can be inserted into a six-letter word any more — so a table full of long words can leave everybody with nothing to do. The way out is to make a word <i>shorter</i>: drag a letter out of the longest word, turning <b>BOUND</b> back into <b>BOND</b>, and that word can be built on again, by you on your next turn and by everyone else. You still discard your one tile, so the turn is not wasted. The computer does the same thing when it runs out of moves.</p>
+    <h3>Discarding</h3>
+    <p>Every turn you must discard exactly one tile from your hand into the small basket beside it. You can do it at any point in the turn, even after your changes. The discarded tile stays visible and can be taken back until you confirm. The exception: if your turn uses up every tile in your hand, you do not discard.</p>
+    <h3>Confirming and undoing</h3>
+    <p>The <b>Confirm</b> button stays red until you have discarded your tile, and turns green when the turn is ready. The arrow button beside your hand undoes the whole turn; the arrow at a word undoes just that one.</p>
+
+    <h2>The end of the game</h2>
+    <p>After each turn your hand is topped back up to eight tiles from your own pile. Whoever empties both hand and pile first wins and leaves the game. Play carries on until one player is left holding tiles, and they come last. The places are shown at the end.</p>
+
+    <h2>How well the computer plays</h2>
+    <ul>
+        <li><b>Easy:</b> the computer reworks one word per turn, either swapping or adding a single letter.</li>
+        <li><b>Medium:</b> the same, but up to three different words per turn.</li>
+        <li><b>Hard:</b> it can also rearrange letters, take a letter out or swap two at once, and it may rework every word on the table.</li>
+    </ul>
+    <p>You can change this in the middle of a game and it takes effect on the computer's next turn. The number of players (2 to 4) is changed in Settings; a new game is dealt when you confirm.</p>
+
+    <h2>The dictionary and your own list</h2>
+    <p>The game accepts 7 810 words of 3 to 6 letters. They were chosen so that every one of them is a word an ordinary person knows — rare, technical, medical and offensive words were left out on purpose, and so were names. Every word has an explanation, taken from Princeton's WordNet.</p>
+    <p>Tap the last word any player made and you see what it means. If the game accepts a word you would rather it did not, you can <b>remove</b> it. If it refuses a word you believe is real, you can <b>add</b> it to your own list and write your own explanation for it. Your own list is kept on this device only. You can check any word and manage the list on the <a href="check.html">Word Check</a> page.</p>
+
+    <h2>Saying the turns out loud</h2>
+    <p>The game can announce whose turn it is and read out the places at the end. You can switch it off or turn it down in Settings. Browsers unlock voices on the first tap on a page, so the announcements start once you have touched something.</p>
+
+    <h2>Questions people ask</h2>
+    <h3>Why can a letter not go back from a word into my hand?</h3>
+    <p>Only letters you put into the word during this turn can come back. Letters that were already in the word when your turn began can only be swapped or moved into the grey area.</p>
+    <h3>Why can I not replace a letter with the same letter?</h3>
+    <p>That would not change the word. The game does not accept it — a different word has to come out of every change.</p>
+    <h3>Can I play against people over the internet?</h3>
+    <p>Not yet. You play against the computer.</p>
+    <h3>What happens on a phone?</h3>
+    <p>Held upright, the whole game turns ninety degrees so that eight tiles fit side by side. Turn the phone on its side and the game straightens up and sits comfortably in your hands.</p>
+
+    <div class="spustit">
+        <a href="index.html" class="tlacitko">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><span>Play</span>
+        </a>
+    </div>
+
+    <h2>About</h2>
+    <p>Kracmer Swap is a free game by Vladimír Kráčmer. The Czech original, called <i>Doplň slovo</i>,
+       lives together with a dozen other games at
+       <a href="https://naseherna.cz" target="_blank" rel="noopener">naseherna.cz</a>.
+       You are welcome to put this game on your own site for free as long as it stays free for the
+       people who play it — see the license that came with the code.</p>
+
+</main>
+</body>
+</html>

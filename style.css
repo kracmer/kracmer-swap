@@ -1,0 +1,376 @@
+/* Kracmer Swap — https://naseherna.cz
+   Copyright (c) 2026 Vladimír Kráčmer
+   Free to use while it stays free for the people who play it, and while the
+   name and the link above stay visible in the running game. Paid use needs an
+   agreement. Full terms: the LICENSE file that came with this code. */
+
+/* --- DOPLŇ SLOVO - vzhled (stejná lišta, tlačítka, okna a destičky jako ve hrách webu) --- */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #323533; }
+body {
+    font-family: Roboto, Arial, sans-serif; color: #222;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+
+/* Stránka se nikdy nerolauje. Výšku měří JS (--okno-v, viz PRAVIDLA.md), ne `vh`.
+   Telefon na výšku: celá stránka se otočí o 90° (třída app-otoceno, viz ui.js)
+   a rozměry jí nastaví JS. */
+#stranka {
+    position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px;
+    height: var(--okno-v, 100vh); max-width: 1100px; margin: 0 auto; overflow: hidden;
+}
+body.nizke #stranka { padding: 6px; gap: 4px; }
+body.app-otoceno #stranka {
+    position: fixed; top: 50%; left: 50%; max-width: none; margin: 0;
+    transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+/* ===== horní lišta ===== */
+#horni-lista { display: flex; flex-direction: row; align-items: center; gap: 6px; min-width: 0; flex: 0 0 auto; }
+.chip {
+    display: flex; align-items: center; gap: 6px; background: #f5f5f5; border: 1px solid #b5b5b5;
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: bold; color: #333;
+    text-decoration: none; cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+.ico { width: 16px; height: 16px; stroke: #3a72a8; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+#horni-lista > .chip { flex-shrink: 0; }
+/* Název hry: modrá destička, do které se neklepe (modrá na webu nikdy
+   neznamená tlačítko). Dlouhý název se zkrátí třemi tečkami. */
+#nazev-hry {
+    display: flex; align-items: center; min-width: 0; flex: 0 1 auto;
+    padding: 6px 9px; background: #dceafa; color: #1b2a52;
+    border: 1px solid #b5b5b5; border-radius: 6px;
+    font-size: 13px; font-weight: bold; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+#chip-pravidla { margin-left: auto; }
+@media (max-width: 420px) {
+    #nazev-hry { font-size: 11px; padding: 5px 6px; }
+}
+#ikona-obtiznosti { display: flex; align-items: center; flex-shrink: 0; }
+.ico-budik { width: 22px; height: 15px; flex-shrink: 0; }
+.ico-budik .oblouk { fill: none; stroke: #1b2a52; stroke-width: 1.6; }
+.ico-budik .rucicka { stroke: #1b2a52; stroke-width: 1.8; stroke-linecap: round; }
+.ico-budik .vypln { fill: #3a72a8; stroke: none; }
+.ico-budik .stred { fill: #3a72a8; }
+.hrac-jmeno .ikona-hrace { flex-shrink: 0; }
+.podium-avatar .postava-hrace { display: block; }
+#nacitani-slovniku { text-align: center; color: #cfd3d0; font-size: 14px; margin: 12px 0; }
+
+/* ===== tlačítka ===== */
+.tlacitko {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 12px; font-size: 14px; font-weight: bold; border-radius: 8px;
+    border: 1px solid #b5b5b5; background: #f5f5f5; color: #333; cursor: pointer; font-family: inherit;
+    text-decoration: none;
+}
+.tlacitko:active { background: #e6e6e6; }
+.tlacitko:disabled { background: #e4e4e4; border-color: #cbcbcb; color: #a0a0a0; cursor: default; }
+.tlacitko:disabled .ico { stroke: #a9bdd0; }
+.tlacitko.hlavni { background: #e3f6ee; border-color: #2f8266; color: #0e3a2c; }
+.tlacitko.hlavni .ico { stroke: #1c5a46; }
+.tlacitko.maly { padding: 7px 12px; font-size: 13px; gap: 6px; }
+.tlacitko.plne { width: 100%; margin-top: 14px; }
+.okno .tlacitko.plne.ok { width: auto; min-width: 130px; margin: 14px auto 0; padding: 9px 26px; }
+.okno a.tlacitko.plne.ok { width: fit-content; }
+a.tlacitko.tlacitko-odkaz { background: #f5f5f5; border-color: #b5b5b5; color: #333; }
+
+/* ===== přehled hráčů ===== */
+.obrazovka-hry { display: none; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 5px; }
+body.nizke .obrazovka-hry { gap: 4px; }
+/* Rolovat se smí (na nízkém displeji se deska nemusí vejít), ale posuvník se
+   nekreslí - vyskakoval u desky hned po rozdání destiček a rušil. */
+.oblast-rostouci {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    scrollbar-width: none; -ms-overflow-style: none;
+}
+.oblast-rostouci::-webkit-scrollbar { width: 0; height: 0; }
+.oblast-pevna { flex: 0 0 auto; }
+.hlavicka-hry { background: #fff; border-radius: 8px; padding: 5px 10px; flex: 0 0 auto; }
+body.nizke .hlavicka-hry { padding: 3px 8px; }
+.hraci-prehledy { display: flex; flex-direction: column; gap: 1px; }
+/* infořádek má na celém webu žlutý podklad (stejně jako #stav-blok v Bludišti) */
+.stav-vyrazenych {
+    margin-top: 4px; font-size: 12.5px; font-weight: bold; color: #514a2a;
+    background: #fdf6d8; border: 1px solid #e8dca0; border-radius: 6px; padding: 3px 10px;
+    display: flex; align-items: center; gap: 5px;
+}
+.stav-vyrazenych .ico { width: 14px; height: 14px; }
+/* Rámeček má i řádek, který zrovna na tahu není (průhledný) - jinak by se
+   obsah hráče na tahu posunul o pixel a ikony by nebyly pod sebou. */
+.hrac-prehled {
+    display: grid; grid-template-columns: var(--sirka-jmena, 96px) 46px 1fr; align-items: center; gap: 8px;
+    padding: 2px 8px; border-radius: 8px; background: #f1f5f9; border: 1px solid transparent;
+}
+body.nizke .hrac-prehled { padding: 2px 6px; }
+.hrac-prehled.na-tahu { background: #e3f6ee; border-color: #2f8266; }
+.hrac-prehled.dokoncil { opacity: .55; }
+/* Jméno: ikona v pevně širokém sloupečku vlevo, ať jsou hlavy hráče i robotů
+   přesně pod sebou bez ohledu na délku jména. */
+.hrac-jmeno {
+    font-weight: bold; color: #111827; white-space: nowrap; overflow: hidden;
+    text-align: left; padding: 2px 6px; border-radius: 6px; font-size: 13px;
+    display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 4px;
+}
+.hrac-jmeno .hrac-ikona { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+.hrac-jmeno .ico { width: 13px; height: 13px; stroke: #111827; stroke-width: 3; flex-shrink: 0; }
+.hrac-jmeno .hrac-text { overflow: hidden; text-overflow: ellipsis; }
+.hrac-cisla { font-size: 12.5px; color: #64748b; white-space: nowrap; }
+.hrac-posledni-tah { font-size: 13.5px; line-height: 1.3; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: -10px; }
+.slovo-klik {
+    display: inline-block; cursor: pointer; background: #dceafa; border: 1px solid #3a72a8;
+    border-radius: 6px; padding: 1px 8px; margin: 0 2px 0 0;
+}
+.slovo-klik:hover { background: #c9dcf4; }
+.slovo-puvodni { color: #C00D1E; }
+.slovo-nove { color: #1a1a1a; font-weight: bold; }
+.slovo-sipka { margin: 0 3px; }
+
+/* ===== deska se slovy ===== */
+.herni-deska { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+body.nizke .herni-deska { gap: 1px; }
+.slovo-radek {
+    position: relative; background: #fff; border-radius: 8px; padding: 1px 10px;
+    border: 2px solid transparent; display: flex; align-items: center; gap: 10px;
+    min-height: calc(var(--tile-size, 40px) + 6px);
+    transition: background-color .2s, border-color .2s;
+}
+body.nizke .slovo-radek { padding: 1px 8px; }
+.slovo-radek.slovo-platne { background: #e3f6ee; border-color: #2f8266; }
+.slovo-radek.slovo-neplatne { background: #fde2e4; border-color: #e0838c; }
+/* overflow-y: hidden je tu schválně: když se nastaví jen overflow-x, prohlížeč
+   si druhou osu dopočítá na "auto" a vpravo vyskočí svislý posuvník. */
+.slot-pismena { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; flex: 1; padding: 0; min-height: var(--tile-size, 40px); }
+.prazdny-slot { color: #94a3b8; font-style: italic; font-size: 13.5px; }
+.btn-radek-akce {
+    flex-shrink: 0; width: calc(var(--tile-size, 40px) - 6px); height: calc(var(--tile-size, 40px) - 6px);
+    border: 1px solid #b5b5b5; border-radius: 8px; background: #f5f5f5; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.btn-radek-akce .ico { width: 55%; height: 55%; }
+.btn-radek-akce:active { background: #e6e6e6; }
+.tile-na-desce.prave-zmeneno { animation: zvyrazneniAI 1.4s ease-in-out; }
+@keyframes zvyrazneniAI { 0%, 100% { outline: 0 solid transparent; } 30% { outline: 4px solid #fde047; } }
+
+/* ===== destičky: bílá, Roboto Black, zaoblení 16 %, písmo 0,8 P, shora 0,18 P ===== */
+.tile-plastic {
+    --p: var(--tile-size, 40px);
+    width: var(--p); height: var(--p); background: #fff; border-radius: 16%;
+    box-shadow: calc(var(--p) * .04) calc(var(--p) * .08) 0 rgba(0,0,0,.28);
+    display: flex; align-items: center; justify-content: center; padding-top: calc(var(--p) * .18);
+    font-family: Roboto, Arial, sans-serif; font-weight: 900; font-size: var(--tile-font, 32px); line-height: 1; color: #1a1a1a;
+}
+.pismeno-ch { display: block; white-space: nowrap; transform: scaleX(.8); }
+.tile-plastic, .pulka-klikatelna { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tazitelne { cursor: grab; touch-action: none; }
+.tazitelne:active { cursor: grabbing; }
+.tile-na-desce { touch-action: none; transition: background-color .3s; }
+.tile-stavba { background: #dceafa; }
+/* přidaná v tomto tahu: modrá, ať se liší od písmen, která ve slově byla od začátku */
+.tile-nove-pridana { background: #dceafa; outline: 3px solid #3a72a8; outline-offset: -3px; }
+.tile-na-desce.ai-cervena { background: #f6c6cb; }
+.tile-na-desce.ai-zelena { background: #bfe8d6; }
+.tile-na-desce.klikatelne { cursor: pointer; }
+.tile-na-desce.nad-cilem { background: #fde047 !important; }
+.tile-docasna { background: #e2e8f0; cursor: grab; touch-action: none; }
+.pozice-pridani {
+    width: var(--tile-size, 40px); height: var(--tile-size, 40px); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #9aa7b8; font-size: 18px; border: 1px dashed #b5c0cf; border-radius: 6px;
+}
+.pozice-pridani.nad-cilem { color: #1c5a46; border: 2px solid #2f8266; background: #e3f6ee; }
+.pozice-pridani.neaktivni { opacity: .4; }
+body.nizke .pozice-pridani { width: var(--tile-size, 40px); }
+
+/* Odkladiště vyřazených destiček. Na výšku musí zůstat přesně tak vysoké jako
+   destička (plus vlastní rámeček) - jinak by při každém odebrání písmene
+   povyrostl celý řádek se slovem a deska by poskakovala. Na šířku si místo
+   bere klidně. */
+.docasna-zona {
+    box-sizing: border-box;
+    min-width: calc(var(--tile-size, 40px) * 2 + 6px);
+    height: var(--tile-size, 40px); min-height: 0;
+    background: #cbd5e1; border: 1px dashed #94a3b8; border-radius: 6px;
+    display: flex; align-items: center; gap: 3px; padding: 0 3px; flex-shrink: 0; position: relative;
+}
+/* Odložené destičky jsou o kousek menší, aby se i s rámečkem odkladiště vešly
+   do výšky řádku. */
+.docasna-zona .tile-plastic {
+    --p: calc(var(--tile-size, 40px) - 6px);
+    font-size: calc(var(--tile-font, 32px) * .85);
+}
+.docasna-zona.nad-cilem { background: #e2e8f0; border-color: #64748b; border-style: solid; }
+
+/* plovoucí destička při tažení */
+.tile-duch-ds {
+    --p: calc(var(--tile-size, 40px) * 1.3);
+    position: fixed; left: 0; top: 0; z-index: 3000; pointer-events: none;
+    width: var(--p); height: var(--p); background: #fff; border-radius: 16%;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35); outline: 2px solid #3a72a8;
+    display: flex; align-items: center; justify-content: center; padding-top: calc(var(--p) * .18);
+    font-family: Roboto, Arial, sans-serif; font-weight: 900; font-size: calc(var(--tile-font, 32px) * 1.3); line-height: 1; color: #1a1a1a;
+}
+.asistencni-plocha-ds { position: absolute; z-index: 2900; display: flex; gap: 6px; }
+.asist-zona {
+    display: flex; align-items: center; justify-content: center;
+    background: #f5f5f5; border: 2px dashed #94a3b8; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.2);
+}
+.asist-zona.nad-cilem { background: #fde047; border-color: #a16207; border-style: solid; }
+
+/* ===== ruka a tlačítka ===== */
+.spodni-radek { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#ruka-panel.panel-ruka { flex: 1 1 0; min-width: 0; }
+/* Podklad ruky je světle modrý (stejná modrá jako hlavičky oken), ne bílý -
+   destičky jsou bílé a bílá na bílé splývala. */
+.panel-pevny { background: #bfdbfe; border: 1px solid #93c5fd; border-radius: 8px; padding: 6px 8px; }
+body.nizke .panel-pevny { padding: 4px 6px; }
+.ruka-desticky-wrap { display: flex; align-items: flex-start; gap: 14px; flex-wrap: nowrap; }
+.ruka-desticky { display: flex; align-items: flex-start; gap: 6px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-width: 0; min-height: calc(var(--tile-size-ruka, 40px) * 2 + 3px); }
+.tile-v-ruce {
+    display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0;
+    width: var(--tile-size-ruka, 40px); height: auto; flex: 0 0 var(--tile-size-ruka, 40px);
+    background: transparent; box-shadow: none; border-radius: 0;
+}
+.tile-v-ruce .pulka-klikatelna {
+    --p: var(--tile-size-ruka, 40px);
+    width: var(--p); height: var(--p); flex-shrink: 0; background: #fff; border-radius: 16%;
+    box-shadow: calc(var(--p) * .04) calc(var(--p) * .08) 0 rgba(0,0,0,.28);
+    display: flex; align-items: center; justify-content: center; padding-top: calc(var(--p) * .18);
+    font-family: Roboto, Arial, sans-serif; font-weight: 900; font-size: var(--tile-font-ruka, 32px); line-height: 1; color: #1a1a1a;
+    cursor: grab; touch-action: none;
+}
+.faze-stavby .pulka-klikatelna { cursor: pointer; }
+.tile-v-ruce .pulka-klikatelna.vybrana { background: #fde047; }
+.odhoz-ruky-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
+.odhoz-zona {
+    width: var(--tile-size-ruka, 40px); height: var(--tile-size-ruka, 40px); background: #cbd5e1;
+    border: 1px dashed #94a3b8; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    transition: transform .18s ease; transform-origin: top right; position: relative; z-index: 10;
+}
+.odhoz-zona:hover, .odhoz-zona.nad-cilem { transform: scale(2); }
+.odhoz-zona.nad-cilem { background: #fde2e4; border-color: #C00D1E; border-style: solid; }
+.kos-label { display: flex; align-items: center; gap: 1px; font-size: 12px; color: #475569; }
+.kos-label .ico { width: 16px; height: 16px; }
+.tlacitko-vratit-vse {
+    width: var(--tile-size-ruka, 40px); height: var(--tile-size-ruka, 40px); flex-shrink: 0;
+    border-radius: 8px; border: 1px dashed #94a3b8; background: #f5f5f5; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.tlacitko-vratit-vse .ico { width: 50%; height: 50%; }
+
+.prava-strana { display: flex; gap: 6px; align-items: stretch; flex: 0 0 auto; }
+body.nizke .prava-strana { gap: 4px; }
+#btn-primarni { flex-direction: column; gap: 4px; width: 86px; font-size: 14px; }
+#btn-primarni .ico { width: 22px; height: 22px; }
+#btn-primarni:not(:disabled) { background: #e3f6ee; border-color: #2f8266; color: #0e3a2c; }
+#btn-primarni:not(:disabled) .ico { stroke: #1c5a46; }
+#btn-primarni.pripraveno { background: #bfe8d6; border-color: #2f8266; }
+#btn-primarni.nepripraveno { background: #fde2e4; border-color: #e0838c; color: #6e1420; }
+#btn-primarni.nepripraveno .ico { stroke: #C00D1E; }
+.tlacitka-blok { display: grid; grid-template-columns: auto auto; gap: 6px; }
+body.nizke .tlacitka-blok { gap: 4px; }
+.tlacitka-blok .tlacitko { padding: 7px 10px; font-size: 13px; gap: 6px; white-space: nowrap; }
+body.nizke .tlacitka-blok .tlacitko { padding: 5px 8px; }
+.tlacitka-blok .ico { width: 17px; height: 17px; }
+.ctverce { display: flex; gap: 6px; }
+body.nizke .ctverce { gap: 4px; }
+.tlacitko.ctverec { flex: 1 1 0; min-width: 40px; padding: 5px 0; }
+.tlacitka-blok .tlacitko.ctverec[hidden] { display: none; }
+#chip-cela.aktivni { background: #e7f0f8; border-color: #3a72a8; }
+
+/* užší tablet na výšku (ale ne otočený telefon): tlačítka pod rukou přes celou šířku */
+@media (max-width: 899px) {
+    body:not(.nizke) .spodni-radek { flex-direction: column; align-items: stretch; }
+    body:not(.nizke) .prava-strana { justify-content: space-between; }
+    body:not(.nizke) .tlacitka-blok { flex: 1; grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== okna ===== */
+.overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+}
+body.app-otoceno .overlay { position: absolute; padding: 8px; }
+.overlay.otevrene { display: flex; }
+/* Okna mají rámeček ve stejném duchu jako výsledková listina: tmavě modrá
+   linka zvenku, bílý proužek a uvnitř ještě tenká světle modrá linka.
+   Vnitřní linky kreslí box-shadow, aby se při rolování obsahu nehýbaly. */
+.okno {
+    background: #fff; border: 3px solid #0A2989; border-radius: 14px;
+    padding: 14px 16px 18px; max-width: 440px; width: 100%;
+    box-shadow: 0 12px 34px rgba(0,0,0,.45);
+    max-height: calc(100% - 8px); overflow-y: auto;
+    -webkit-overflow-scrolling: touch; user-select: text; -webkit-user-select: text;
+}
+body.nizke .okno { padding: 10px 12px 14px; border-radius: 12px; }
+/* Nadpis sedí v modré destičce - stejné barvy jako pole pro slovo
+   v Ověření slova (#bfdbfe / #93c5fd), ať to po webu drží pohromadě. */
+.okno h2 {
+    margin: 0 0 14px; font-size: 18px; font-weight: 900; color: #15307a;
+    background: #bfdbfe; border: 1px solid #93c5fd; border-radius: 10px;
+    padding: 9px 12px; text-align: center; letter-spacing: .02em;
+}
+body.nizke .okno h2 { font-size: 16px; padding: 6px 10px; margin-bottom: 10px; }
+.popisek { font-size: 13.5px; line-height: 1.55; color: #333; margin: 0 0 10px; }
+.popisek.tucne { font-weight: bold; margin-bottom: 6px; display: block; }
+.popisek.verze { font-size: 11px; color: #999; margin-top: 8px; }
+.drobne { font-weight: normal; color: #777; font-size: 12px; }
+.radek { margin-bottom: 14px; }
+body.nizke .radek { margin-bottom: 8px; }
+.napoveda-body { margin: 0 0 10px; padding-left: 20px; }
+.napoveda-body li { margin: 0 0 7px; font-size: 14px; line-height: 1.5; }
+.zprava-text { margin: 0 0 6px; font-size: 14.5px; line-height: 1.5; white-space: pre-line; }
+.definice-text { font-size: 15px; line-height: 1.55; color: #334155; margin: 0 0 10px; }
+.zdroj-odznak { font-size: 12px; color: #64748b; margin: -4px 0 10px; }
+.radek-tlacitek { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.radek-tlacitek[hidden], .zdroj-odznak[hidden] { display: none; }
+.potvrzeni-tlacitka { display: flex; gap: 8px; margin-top: 14px; }
+.potvrzeni-tlacitka .tlacitko { flex: 1; }
+#zprava-overlay .okno, #potvrzeni-overlay .okno { max-width: 360px; text-align: center; }
+#zprava-overlay { z-index: 30; }
+#potvrzeni-overlay, #vyznam-overlay { z-index: 25; }
+#vyznam-overlay .okno { text-align: left; }
+/* tlačítka v okně s významem slova (Vyřadit, odkazy na slovníky) jdou doprava */
+#vyznam-overlay .radek-tlacitek { justify-content: flex-end; }
+/* závěrečné okno má vlastní hlavičku s odznakem - linku pod nadpisem nechce */
+.okno.zaver h2 { border-bottom: 0; padding-bottom: 0; letter-spacing: normal; }
+.volby { display: flex; flex-wrap: wrap; gap: 6px; }
+.volby .volba {
+    flex: 1 1 0; min-width: 0; padding: 9px 2px; font-size: 13px; font-weight: bold; border-radius: 8px;
+    border: 1px solid #999; background: #f5f5f5; color: #333; cursor: pointer; font-family: inherit; opacity: .55;
+}
+.volby .volba.aktivni { background: #fff; border: 2px solid #1a1a1a; color: #1a1a1a; opacity: 1; }
+.radek-zvuk { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 6px 0; }
+.radek-zvuk input[type="range"] { flex: 1; max-width: 200px; }
+
+/* volba barvy hráče - stejná podoba jako v Bludišti čísel */
+.volby .volba.barva-volba { opacity: .3; border: 2px solid transparent; color: #fff; }
+.volby .volba.b-cervena { background: #C00D1E; }
+.volby .volba.b-zelena { background: #00AE42; }
+.volby .volba.b-zluta { background: #F4EE2A; color: #1a1a1a; }
+.volby .volba.b-modra { background: #0A2989; }
+.volby .volba.barva-volba.aktivni { opacity: 1; border-color: #1a1a1a; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1a1a1a; }
+
+/* okno Hodnocení */
+
+/* ===== konec hry: panel místo ruky + stupně vítězů v závěrečném okně ===== */
+.konec-panel { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+.konec-text { margin: 0; font-size: 14px; color: #334155; }
+.podium-popis { font-size: 14px; margin: 0 0 8px; color: #334155; }
+.podium-plocha { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.podium-sloupec { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1 1 0; min-width: 0; max-width: 110px; }
+.podium-avatar { line-height: 1; }
+.podium-jmeno { font-weight: bold; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.podium-stav { font-size: 11.5px; color: #64748b; margin-bottom: 4px; }
+.podium-tyc { width: 100%; border-radius: 8px 8px 0 0; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+.podium-medaile-text { font-weight: bold; font-size: 13px; margin-top: 4px; }
+.podium-kompaktni .tlacitko.plne { margin-top: 10px; }
+
+/* ===== nízký displej (telefon na šířku nebo otočený): přehled hráčů ve dvou sloupcích ===== */
+body.nizke .hraci-prehledy { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; }
+body.nizke .hrac-prehled { grid-template-columns: var(--sirka-jmena-nizke, 82px) 38px 1fr; gap: 4px; padding: 1px 4px; }
+body.nizke .hrac-posledni-tah { font-size: 12px; margin-left: 0; }
+body.nizke .slovo-puvodni, body.nizke .slovo-sipka { display: none; }
+body.nizke .slovo-klik { padding: 1px 6px; }
+body.nizke .hrac-jmeno { font-size: 12px; padding: 1px 4px; }
+body.nizke .stav-vyrazenych { margin-top: 3px; font-size: 11.5px; padding: 3px 8px; }
